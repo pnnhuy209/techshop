@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getOrderById, getOrderItems } from "@/lib/repo";
 import { formatVND } from "@/lib/format";
+import { can, PERMISSIONS } from "@/lib/permissions";
 import Card from "@/components/ui/Card";
 import Badge, { BadgeVariant } from "@/components/ui/Badge";
 
@@ -29,7 +30,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
   const order = getOrderById(id);
   if (!order) notFound();
-  if (order.userId !== session.user.id && session.user.role !== "ADMIN") notFound();
+  if (order.userId !== session.user.id && !can(session, PERMISSIONS.ORDERS_MANAGE)) notFound();
 
   const items = getOrderItems(order.id);
 

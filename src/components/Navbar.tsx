@@ -5,6 +5,7 @@ import { useSession, signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { useCart } from "@/store/cart";
 import { buttonClasses } from "@/components/ui/Button";
+import { can, PERMISSIONS } from "@/lib/permissions";
 
 export default function Navbar() {
   const { data: session } = useSession();
@@ -35,7 +36,7 @@ export default function Navbar() {
               Yêu thích
             </Link>
           )}
-          {session?.user?.role === "ADMIN" && (
+          {can(session, PERMISSIONS.ADMIN_DASHBOARD) && (
             <Link href="/admin" className="hover:text-brand-600 transition-colors">
               Quản trị
             </Link>

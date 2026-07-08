@@ -1,7 +1,7 @@
 import type { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import { getUserByEmail } from "./repo";
+import { getUserByEmail, getPermissionsForRole } from "./repo";
 
 export const authOptions: AuthOptions = {
   session: { strategy: "jwt" },
@@ -21,7 +21,13 @@ export const authOptions: AuthOptions = {
         if (!user) return null;
         const valid = await bcrypt.compare(credentials.password, user.password);
         if (!valid) return null;
-        return { id: user.id, name: user.name, email: user.email, role: user.role };
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          permissions: getPermissionsForRole(user.role),
+        };
       },
     }),
   ],
@@ -35,8 +41,12 @@ export const authOptions: AuthOptions = {
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id = token.id;
-        (session.user as any).role = token.role;
+        session.user.id = token.id;
+        session.user.role = token.role;
+        // Re-resolve permissions from the role's *current* assignments on every
+        // request (cheap local SQLite read) so a permission change an admin
+        // makes takes effect immediately, without forcing users to log out.
+        session.user.permissions = getPermissionsForRole(token.role);
       }
       return session;
     },

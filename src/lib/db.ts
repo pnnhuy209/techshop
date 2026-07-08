@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { randomUUID } from "crypto";
 import path from "path";
 import fs from "fs";
 
@@ -108,6 +109,25 @@ export function initSchema() {
       active INTEGER NOT NULL DEFAULT 1,
       createdAt TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS roles (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE,
+      description TEXT NOT NULL DEFAULT '',
+      createdAt TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS permissions (
+      id TEXT PRIMARY KEY,
+      key TEXT NOT NULL UNIQUE,
+      description TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS role_permissions (
+      roleId TEXT NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+      permissionId TEXT NOT NULL REFERENCES permissions(id) ON DELETE CASCADE,
+      PRIMARY KEY (roleId, permissionId)
+    );
   `);
 
   // orders table predates discountAmount/couponCode — add them if migrating an existing db.
@@ -118,6 +138,56 @@ export function initSchema() {
   if (!orderColumns.includes("couponCode")) {
     db.exec(`ALTER TABLE orders ADD COLUMN couponCode TEXT`);
   }
+
+  seedDefaultRbac();
+}
+
+// Default RBAC catalog — runs once (skipped if roles already exist), so an
+// admin can freely rename/delete/recreate roles afterward without this
+// re-seeding over their changes on every restart.
+const DEFAULT_PERMISSIONS: { key: string; description: string }[] = [
+  { key: "admin.dashboard", description: "Truy cập trang quản trị" },
+  { key: "products.manage", description: "Quản lý sản phẩm" },
+  { key: "categories.manage", description: "Quản lý danh mục" },
+  { key: "orders.manage", description: "Quản lý đơn hàng" },
+  { key: "coupons.manage", description: "Quản lý mã giảm giá" },
+  { key: "roles.manage", description: "Quản lý vai trò & phân quyền" },
+];
+
+function seedDefaultRbac() {
+  const roleCount = (db.prepare(`SELECT COUNT(*) as n FROM roles`).get() as { n: number }).n;
+  if (roleCount > 0) return;
+
+  const permissionIds: Record<string, string> = {};
+  for (const perm of DEFAULT_PERMISSIONS) {
+    const id = randomUUID();
+    db.prepare(`INSERT INTO permissions (id, key, description) VALUES (?, ?, ?)`).run(
+      id,
+      perm.key,
+      perm.description
+    );
+    permissionIds[perm.key] = id;
+  }
+
+  const adminRoleId = randomUUID();
+  db.prepare(`INSERT INTO roles (id, name, description) VALUES (?, ?, ?)`).run(
+    adminRoleId,
+    "ADMIN",
+    "Toàn quyền quản trị hệ thống"
+  );
+  for (const perm of DEFAULT_PERMISSIONS) {
+    db.prepare(`INSERT INTO role_permissions (roleId, permissionId) VALUES (?, ?)`).run(
+      adminRoleId,
+      permissionIds[perm.key]
+    );
+  }
+
+  const userRoleId = randomUUID();
+  db.prepare(`INSERT INTO roles (id, name, description) VALUES (?, ?, ?)`).run(
+    userRoleId,
+    "USER",
+    "Khách hàng thông thường"
+  );
 }
 
 initSchema();
