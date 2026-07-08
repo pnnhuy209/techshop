@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+::selection {
+  background: #c7d2fe;
+  color: #312e81;
+}
+
+@layer utilities {
+  .container-page {
+    @apply max-w-6xl mx-auto px-4 sm:px-6;
+  }
+}
