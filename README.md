@@ -1,97 +1,104 @@
-# TechShop — Website bán sản phẩm công nghệ
+# TechShop — Tech Product E-commerce Website
 
-Ứng dụng thương mại điện tử full-stack xây dựng bằng Next.js (App Router) + TypeScript +
-Tailwind CSS. Bao gồm: danh mục & tìm kiếm sản phẩm, giỏ hàng, đặt hàng (COD hoặc VNPay
-sandbox), quản trị sản phẩm/đơn hàng, và đánh giá sản phẩm (chỉ khách đã mua mới được đánh giá).
+Full-stack e-commerce app built with Next.js (App Router) + TypeScript + Tailwind CSS.
+Includes: product catalog & search with filters, cart, checkout (COD or VNPay sandbox),
+wishlist, product comparison, discount coupons, product/order admin panel, and product
+reviews (only verified buyers can review).
 
-## Công nghệ sử dụng
+## Tech Stack
 
 - **Next.js 16** (App Router, Turbopack) + React 19 + TypeScript
-- **Tailwind CSS 3** cho giao diện
-- **NextAuth (Credentials)** cho đăng nhập/đăng ký, mật khẩu hash bằng bcryptjs
-- **node:sqlite** (SQLite tích hợp sẵn trong Node.js ≥ 22) làm cơ sở dữ liệu — không cần cài
-  đặt database engine riêng, không có native binary nào cần tải về
-- **Zustand** quản lý giỏ hàng (lưu localStorage)
-- **VNPay sandbox** tích hợp sẵn cho thanh toán online (có thể thay bằng thông tin merchant
-  thật để chạy production)
+- **Tailwind CSS 3** for the UI
+- **NextAuth (Credentials)** for login/register, passwords hashed with bcryptjs
+- **node:sqlite** (SQLite built into Node.js ≥ 22) as the database — no separate database
+  engine to install, no native binaries to download
+- **Zustand** for cart and product-comparison state (persisted to localStorage)
+- **VNPay sandbox** integration for online payment (swap in real merchant credentials for
+  production)
 
-## Yêu cầu hệ thống
+## Requirements
 
-- Node.js **>= 22.5** (bắt buộc để có `node:sqlite`)
+- Node.js **>= 22.5** (required for `node:sqlite`)
 - npm
 
-## Cài đặt & chạy thử
+## Setup & Run
 
 ```bash
 npm install
-npm run seed     # Tạo database mẫu: danh mục, sản phẩm, tài khoản, 1 đơn hàng mẫu
-npm run dev      # Chạy ở http://localhost:3000
+npm run seed     # Seed the database: categories, products, accounts, one sample order
+npm run dev      # Runs at http://localhost:3000
 ```
 
-Build & chạy production:
+Build & run in production mode:
 
 ```bash
 npm run build
 npm start
 ```
 
-## Tài khoản demo (sau khi chạy `npm run seed`)
+## Demo Accounts (after running `npm run seed`)
 
-| Vai trò | Email | Mật khẩu |
+| Role | Email | Password |
 |---|---|---|
-| Quản trị viên | admin@techshop.vn | admin123 |
-| Khách hàng | demo@techshop.vn | demo123 |
+| Admin | admin@techshop.vn | admin123 |
+| Customer | demo@techshop.vn | demo123 |
 
-Tài khoản demo đã có sẵn 1 đơn hàng hoàn tất và vài đánh giá mẫu để bạn xem trước tính năng
-review.
+The demo customer account already has one completed order and a few sample reviews so you
+can preview the review feature right away.
 
-## Cấu trúc thư mục chính
+## Project Structure
 
 ```
 src/
-  app/                 Các trang (App Router) + API routes trong app/api
-  components/          Component dùng chung (Navbar, ProductCard, forms...)
+  app/                 Pages (App Router) + API routes under app/api
+  components/          Shared components (Navbar, ProductCard, forms...)
+    ui/                Base UI primitives (Button, Card, Input, Badge)
   lib/
-    db.ts              Kết nối node:sqlite + tạo bảng
-    repo.ts            Toàn bộ truy vấn CRUD (users, products, orders, reviews...)
-    auth.ts            Cấu hình NextAuth
-    vnpay.ts           Tạo URL thanh toán & xác thực chữ ký VNPay
-  store/cart.ts         Zustand store cho giỏ hàng
-scripts/seed.ts          Script tạo dữ liệu mẫu
+    db.ts              node:sqlite connection + schema/migrations
+    repo.ts            All CRUD queries (users, products, orders, reviews, wishlist, coupons...)
+    auth.ts            NextAuth configuration
+    vnpay.ts           VNPay payment URL generation & signature verification
+  store/               Zustand stores for cart and product comparison
+scripts/seed.ts          Seed script for sample data
 ```
 
-## Thanh toán VNPay
+## VNPay Payment
 
-Dự án tích hợp sẵn luồng thanh toán VNPay **sandbox** (dùng để demo/test, không phải tiền
-thật). Để dùng:
+The project ships with a **sandbox** VNPay payment flow (for demo/testing only, not real
+money). To use it:
 
-1. Đăng ký tài khoản merchant sandbox tại https://sandbox.vnpayment.vn
-2. Cập nhật file `.env`:
+1. Register a sandbox merchant account at https://sandbox.vnpayment.vn
+2. Update your `.env` file:
    ```
-   VNPAY_TMN_CODE=<mã merchant của bạn>
-   VNPAY_HASH_SECRET=<secret key của bạn>
+   VNPAY_TMN_CODE=<your merchant code>
+   VNPAY_HASH_SECRET=<your secret key>
    VNPAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
    VNPAY_RETURN_URL=http://localhost:3000/api/payment/vnpay-return
    ```
-3. Khi khách chọn "Thanh toán qua VNPay" ở trang checkout, hệ thống tạo URL thanh toán có
-   chữ ký HMAC-SHA512 và chuyển hướng khách sang cổng VNPay. Sau khi thanh toán, VNPay redirect
-   về `/api/payment/vnpay-return`, hệ thống xác thực chữ ký rồi cập nhật trạng thái đơn hàng.
-4. Để chạy thật (production), chỉ cần thay `VNPAY_URL` thành URL production của VNPay và dùng
-   mã merchant thật — code xử lý chữ ký giữ nguyên.
+3. When a customer selects "Pay with VNPay" at checkout, the app builds a payment URL signed
+   with HMAC-SHA512 and redirects to the VNPay gateway. After payment, VNPay redirects back to
+   `/api/payment/vnpay-return`, where the signature is verified and the order status updated.
+4. To go live in production, just swap `VNPAY_URL` for VNPay's production URL and use real
+   merchant credentials — the signature-handling code stays the same.
 
-## Tính năng chính
+## Key Features
 
-- Trang chủ, danh mục, tìm kiếm & lọc sản phẩm theo giá/tên
-- Trang chi tiết sản phẩm: thông số kỹ thuật, đánh giá & rating trung bình
-- Giỏ hàng (Zustand, lưu trình duyệt), checkout, đặt hàng COD hoặc VNPay
-- Trang "Đơn hàng của tôi" theo dõi trạng thái đơn
-- Trang quản trị (`/admin`, chỉ role ADMIN): tổng quan doanh thu, CRUD sản phẩm, cập nhật
-  trạng thái đơn hàng
-- Đánh giá sản phẩm: chỉ khách đã mua sản phẩm mới được để lại đánh giá (kiểm tra ở server)
+- Home page, categories, product search with filters (price range, brand, minimum rating)
+- Product detail page: specs, reviews & average rating, related products
+- Wishlist — save products to revisit later
+- Product comparison — compare specs of up to 4 products side by side
+- Cart (Zustand, persisted in the browser), checkout with discount coupon codes, COD or
+  VNPay payment
+- "My Orders" page to track order status
+- Admin panel (`/admin`, ADMIN role only): revenue overview, product CRUD, order status
+  updates, discount coupon management
+- Product reviews: only customers who purchased the product can leave a review (enforced
+  server-side)
 
-## Ghi chú
+## Notes
 
-- Database là 1 file SQLite (`data/dev.db`), tạo tự động khi chạy lần đầu — phù hợp để demo,
-  học tập. Muốn dùng production nên chuyển sang PostgreSQL/MySQL và ORM tương ứng.
-- `NEXTAUTH_SECRET` trong `.env` là giá trị demo — **bắt buộc đổi** sang chuỗi ngẫu nhiên khi
-  deploy thật (`openssl rand -base64 32`).
+- The database is a single SQLite file (`data/dev.db`), created automatically on first run —
+  great for demos and learning. For production use, consider migrating to PostgreSQL/MySQL
+  with a matching ORM.
+- `NEXTAUTH_SECRET` in `.env` is a demo value — **make sure to change it** to a random string
+  before deploying for real (`openssl rand -base64 32`).
