@@ -43,3 +43,6 @@ prisma/dev.db
 
 # local sqlite database (generated via `npm run seed`)
 /data/
+
+# npm cache redirected to D drive (see .npmrc)
+/.npm-cache/

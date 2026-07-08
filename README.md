@@ -15,6 +15,8 @@ reviews (only verified buyers can review).
 - **Zustand** for cart and product-comparison state (persisted to localStorage)
 - **VNPay sandbox** integration for online payment (swap in real merchant credentials for
   production)
+- **Google Gemini API** (`@google/genai`) powers an AI shopping assistant chat widget that
+  recommends products from the live catalog
 
 ## Requirements
 
@@ -80,6 +82,27 @@ money). To use it:
    `/api/payment/vnpay-return`, where the signature is verified and the order status updated.
 4. To go live in production, just swap `VNPAY_URL` for VNPay's production URL and use real
    merchant credentials — the signature-handling code stays the same.
+
+## AI Shopping Assistant
+
+A chat widget (bottom-right corner on every page) lets customers ask for product
+recommendations in natural language. It's powered by Google's Gemini API (free tier) with the
+live product catalog injected into the system instruction, so it only recommends real
+products with accurate prices and stock. Conversation continuity across turns uses Gemini's
+Interactions API (`previous_interaction_id`), so the server doesn't need to store chat state.
+
+To enable it:
+
+1. Get a free API key at https://aistudio.google.com/apikey (no credit card required)
+2. Add it to `.env`:
+   ```
+   GEMINI_API_KEY=AIza...
+   ```
+3. Restart the dev server. Without a key, the widget still renders but replies with a
+   friendly "not configured" message instead of erroring.
+
+Implementation: `src/lib/gemini.ts` (client + system prompt built from `repo.ts`),
+`src/app/api/chat/route.ts` (streaming API route), `src/components/ChatWidget.tsx` (UI).
 
 ## Key Features
 

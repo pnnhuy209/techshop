@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import CompareBar from "@/components/CompareBar";
+import ChatWidget from "@/components/ChatWidget";
 import Providers from "./providers";
 
 const inter = Inter({
@@ -31,6 +32,7 @@ export default function RootLayout({
             © 2026 TechShop. Demo project.
           </footer>
           <CompareBar />
+          <ChatWidget />
         </Providers>
       </body>
     </html>
